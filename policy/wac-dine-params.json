@@ -1,0 +1,23 @@
+{
+  "effect": {
+    "type": "String",
+    "metadata": {
+      "displayName": "Effect",
+      "description": "Enable or disable execution of the policy."
+    },
+    "allowedValues": [
+      "DeployIfNotExists",
+      "AuditIfNotExists",
+      "Disabled"
+    ],
+    "defaultValue": "DeployIfNotExists"
+  },
+  "wacPort": {
+    "type": "String",
+    "metadata": {
+      "displayName": "WAC port",
+      "description": "Port used by the Windows Admin Center extension."
+    },
+    "defaultValue": "6516"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "if": {
+    "allOf": [
+      {
+        "field": "type",
+        "equals": "Microsoft.HybridCompute/machines"
+      },
+      {
+        "field": "Microsoft.HybridCompute/machines/osName",
+        "equals": "windows"
+      }
+    ]
+  },
+  "then": {
+    "effect": "[parameters('effect')]",
+    "details": {
+      "type": "Microsoft.HybridCompute/machines/extensions",
+      "name": "AdminCenter",
+      "roleDefinitionIds": [
+        "/providers/Microsoft.Authorization/roleDefinitions/cd570a14-e51a-42ad-bac8-bafd67325302",
+        "/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c"
+      ],
+      "existenceCondition": {
+        "allOf": [
+          {
+            "field": "Microsoft.HybridCompute/machines/extensions/type",
+            "equals": "AdminCenter"
+          },
+          {
+            "field": "Microsoft.HybridCompute/machines/extensions/publisher",
+            "equals": "Microsoft.AdminCenter"
+          },
+          {
+            "field": "Microsoft.HybridCompute/machines/extensions/provisioningState",
+            "equals": "Succeeded"
+          }
+        ]
+      },
+      "deployment": {
+        "properties": {
+          "mode": "incremental",
+          "parameters": {
+            "machineName": {
+              "value": "[field('name')]"
+            },
+            "location": {
+              "value": "[field('location')]"
+            },
+            "wacPort": {
+              "value": "[parameters('wacPort')]"
+            }
+          },
+          "template": {
+            "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+            "contentVersion": "1.0.0.0",
+            "parameters": {
+              "machineName": {
+                "type": "string"
+              },
+              "location": {
+                "type": "string"
+              },
+              "wacPort": {
+                "type": "string"
+              }
+            },
+            "resources": [
+              {
+                "type": "Microsoft.HybridConnectivity/endpoints",
+                "apiVersion": "2024-12-01",
+                "name": "default",
+                "scope": "[concat('Microsoft.HybridCompute/machines/', parameters('machineName'))]",
+                "properties": {
+                  "type": "default"
+                }
+              },
+              {
+                "type": "Microsoft.HybridCompute/machines/licenseProfiles",
+                "apiVersion": "2024-07-10",
+                "name": "[concat(parameters('machineName'), '/default')]",
+                "location": "[parameters('location')]",
+                "properties": {
+                  "softwareAssurance": {
+                    "softwareAssuranceCustomer": true
+                  }
+                }
+              },
+              {
+                "type": "Microsoft.HybridCompute/machines/extensions",
+                "apiVersion": "2024-07-10",
+                "name": "[concat(parameters('machineName'), '/AdminCenter')]",
+                "location": "[parameters('location')]",
+                "dependsOn": [
+                  "[extensionResourceId(resourceId('Microsoft.HybridCompute/machines', parameters('machineName')), 'Microsoft.HybridConnectivity/endpoints', 'default')]"
+                ],
+                "properties": {
+                  "publisher": "Microsoft.AdminCenter",
+                  "type": "AdminCenter",
+                  "autoUpgradeMinorVersion": true,
+                  "settings": {
+                    "port": "[parameters('wacPort')]",
+                    "corsOrigins": [
+                      "https://portal.azure.com",
+                      "https://ms.portal.azure.com"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

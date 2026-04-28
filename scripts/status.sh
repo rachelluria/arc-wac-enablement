@@ -35,14 +35,10 @@ az account set --subscription "$SUBSCRIPTION_ID"
 echo "WAC extension status for Arc-enabled Windows servers in RG: $ARC_RESOURCE_GROUP"
 echo ""
 
-if [[ -n "${ARC_SERVER_NAMES:-}" ]]; then
-    IFS=',' read -ra SERVERS <<< "$ARC_SERVER_NAMES"
-else
-    mapfile -t SERVERS < <(az connectedmachine list \
-        --resource-group "$ARC_RESOURCE_GROUP" \
-        --subscription "$SUBSCRIPTION_ID" \
-        --query "[?properties.osType=='Windows'].name" -o tsv)
-fi
+mapfile -t SERVERS < <(az connectedmachine list \
+    --resource-group "$ARC_RESOURCE_GROUP" \
+    --subscription "$SUBSCRIPTION_ID" \
+    --query "[].name" -o tsv)
 
 if [[ ${#SERVERS[@]} -eq 0 ]]; then
     echo "No Windows Arc-enabled servers found in RG '$ARC_RESOURCE_GROUP'."
@@ -54,6 +50,13 @@ printf "%-35s %-20s %-15s\n" "------" "------------------" "------"
 
 for server in "${SERVERS[@]}"; do
     server=$(echo "$server" | xargs)
+
+    os_name=$(az connectedmachine show \
+        --name "$server" \
+        --resource-group "$ARC_RESOURCE_GROUP" \
+        --subscription "$SUBSCRIPTION_ID" \
+        --query "osName" -o tsv 2>/dev/null)
+    [[ "${os_name,,}" != "windows" ]] && continue
 
     result=$(az connectedmachine extension show \
         --machine-name "$server" \
